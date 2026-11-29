@@ -55,9 +55,11 @@ public sealed class GameEventMessage : INetMessage
 {
     public int EventId;
     public string Data;
+    public int PlayerId; // optional: the player who triggered the event
 
-    public void Write(NetWriter w) { w.Write(EventId); w.Write(Data); }
-    public void Read(NetReader r) { EventId = r.ReadInt32(); Data = r.ReadString(); }
+
+    public void Write(NetWriter w) { w.Write(EventId); w.Write(Data); w.Write(PlayerId); }
+    public void Read(NetReader r) { EventId = r.ReadInt32(); Data = r.ReadString(); PlayerId = r.ReadInt32(); }
 }
 public static class GameMessages
 {

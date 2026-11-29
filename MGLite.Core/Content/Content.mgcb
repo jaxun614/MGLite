@@ -38,8 +38,6 @@
 /processorParam:Version=3.8.6.0
 /build:effects/3dEffect.fx
 
-
-
 #begin effects/colorSwapEffect.fx
 /importer:EffectImporter
 /processor:EffectProcessor
@@ -47,7 +45,6 @@
 /processorParam:Defines=
 /processorParam:Version=3.8.6.0
 /build:effects/colorSwapEffect.fx
-
 
 #begin effects/deferredCompositeEffect.fx
 /importer:EffectImporter
@@ -89,7 +86,6 @@
 /processorParam:Version=3.8.6.0
 /build:fonts/04B_30_5x.spritefont
 
-
 #begin fonts/04B_30.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
@@ -97,7 +93,6 @@
 /processorParam:TextureFormat=Compressed
 /processorParam:Version=3.8.6.0
 /build:fonts/04B_30.spritefont
-
 
 #begin images/angled.png
 /importer:TextureImporter
@@ -202,8 +197,6 @@
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.6.0
 /build:images/worldAtlas.png
-
-
 
 #begin Tiled/tileAtlas.png
 /importer:TextureImporter

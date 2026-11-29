@@ -77,16 +77,17 @@ public class NetworkTestScene : Scene
 
         // The network manager is shared by the whole game, not just this scene.
         NetworkManager net = Core.Network;
-        net.PlayerName = _myName;
+        net.PlayerName = _myName; // the host sees this in net.GetPeerName(id)
 
-        net.PeerConnected += OnPeerConnected;
-        net.PeerDisconnected += OnPeerDisconnected;
-        net.ConnectionFailed += OnConnectionFailed;
+        net.PeerConnected += OnPeerConnected; // we are the host, or we are a client and the host accepted us
+        net.PeerDisconnected += OnPeerDisconnected; // we are the host, or we are a client and the host dropped us
+        net.ConnectionFailed += OnConnectionFailed; // we are a client and the host refused us
 
-        net.On<PositionMessage>(OnPosition);
-        net.On<PlayerInfoMessage>(OnPlayerInfo);
-        net.On<ChatMessage>(OnChat);
-        net.On<PingMessage>(OnPing);
+        net.On<PositionMessage>(OnPosition); // we are the host, or we are a client and the host relayed it
+        net.On<PlayerInfoMessage>(OnPlayerInfo); // we are a client and the host sent us the roster
+        net.On<ChatMessage>(OnChat); // we are the host, or we are a client and the host relayed it
+        net.On<PingMessage>(OnPing); 
+        net.On<GameEventMessage>(OnGameEvent);
 
         Core.Discovery.StartListening();
         Log($"You are {_myName}. Press H, J or 1-9 to begin.");
@@ -95,6 +96,8 @@ public class NetworkTestScene : Scene
     public override void LoadContent()
     {
         _font = Content.Load<SpriteFont>("fonts/04B_30");
+
+        //
     }
 
     protected override void Dispose(bool disposing)
@@ -113,7 +116,7 @@ public class NetworkTestScene : Scene
             net.Off<PlayerInfoMessage>(OnPlayerInfo);
             net.Off<ChatMessage>(OnChat);
             net.Off<PingMessage>(OnPing);
-
+            net.Off<GameEventMessage>(OnGameEvent);
             net.Stop();
             Core.Discovery.StopAnnouncing();
             Core.Discovery.StopListening();
@@ -420,6 +423,21 @@ public class NetworkTestScene : Scene
 
         double ms = (Stopwatch.GetTimestamp() - msg.Timestamp) * 1000.0 / Stopwatch.Frequency;
         Log($"Ping to {NameOf(from)}: {ms:0.0} ms");
+    }
+
+    private void OnGameEvent(int from, GameEventMessage msg)
+    {
+        NetworkManager net = Core.Network;
+        bool isHost = net.Role == NetRole.Host;
+        int author = isHost ? from : msg.PlayerId;
+
+        Log($"Game event {msg.EventId} from {NameOf(author)}: {Clean(msg.Data, 60)}");
+
+        if (isHost)
+        {
+            msg.PlayerId = author;
+            net.SendToAllExcept(from, msg);
+        }
     }
 
     // ------------------------------------------------------------ Helpers

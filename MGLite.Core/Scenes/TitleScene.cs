@@ -35,6 +35,11 @@ public class TitleScene : Scene
             _leaving = true;
             Core.ChangeScene(new NetworkTestScene());
         }
+        if (!_leaving && Core.Input.Keyboard.WasKeyJustPressed(Keys.E))
+        {
+            _leaving = true;
+            Core.ChangeScene(new EntityTestScene());
+        }
     }
 
     public override void Draw(GameTime gameTime)
