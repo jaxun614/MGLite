@@ -75,6 +75,7 @@ public class NetworkTestScene : Scene
     {
         base.Initialize();   // required: this is what calls LoadContent()
 
+        // The network manager is shared by the whole game, not just this scene.
         NetworkManager net = Core.Network;
         net.PlayerName = _myName;
 

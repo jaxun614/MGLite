@@ -19,6 +19,8 @@
 	</array>
 	<key>CFBundleName</key>
 	<string>MGLite.iOS</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>This game uses the local network to find and join nearby games.</string>
 	<key>UIRequiresFullScreen</key>
 	<true/>
 	<key>UIStatusBarHidden</key>

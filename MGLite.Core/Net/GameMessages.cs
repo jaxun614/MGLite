@@ -48,6 +48,17 @@ public sealed class PingMessage : INetMessage
     public void Read(NetReader r) { Timestamp = r.ReadInt64(); IsReply = r.ReadBoolean(); }
 }
 
+/// <summary>
+/// A custom game event that can be sent over the network.
+/// </summary>
+public sealed class GameEventMessage : INetMessage
+{
+    public int EventId;
+    public string Data;
+
+    public void Write(NetWriter w) { w.Write(EventId); w.Write(Data); }
+    public void Read(NetReader r) { EventId = r.ReadInt32(); Data = r.ReadString(); }
+}
 public static class GameMessages
 {
     /// <summary>Hosts and clients with different ids refuse to connect. Change it for your own game.</summary>
@@ -63,5 +74,6 @@ public static class GameMessages
         net.Register<PlayerInfoMessage>(17);
         net.Register<ChatMessage>(18);
         net.Register<PingMessage>(19);
+        net.Register<GameEventMessage>(20);
     }
 }
