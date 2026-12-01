@@ -86,6 +86,7 @@ dotnet build MGLite.iOS -t:Run -f net10.0-ios -p:RuntimeIdentifier=iossimulator-
 
 To target a specific simulator, add `-p:_DeviceName=:v2:udid=<UDID>`.
 
+
 ### Editing content
 
 Game assets are built by the MonoGame content pipeline from `MGLite.Core/Content/Content.mgcb`. To open the visual content editor:
