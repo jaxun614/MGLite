@@ -40,6 +40,11 @@ public class TitleScene : Scene
             _leaving = true;
             Core.ChangeScene(new EntityTestScene());
         }
+        if (!_leaving && Core.Input.Keyboard.WasKeyJustPressed(Keys.A))
+        {
+            _leaving = true;
+            Core.ChangeScene(new AiTestScene());
+        }
     }
 
     public override void Draw(GameTime gameTime)
@@ -56,9 +61,15 @@ public class TitleScene : Scene
         Core.SpriteBatch.Draw(Core.Pixel, rect, Color.White);
 
         const string hint = "Press N for the network test";
+        const string hint2 = "Press E for the entity test";
+        const string hint3 = "Press A for the AI test";
         Vector2 hintSize = _font.MeasureString(hint);
         Core.SpriteBatch.DrawString(_font, hint,
             new Vector2((int)(bounds.Width / 2f - hintSize.X / 2f), bounds.Height - hintSize.Y - 24), Color.White);
+        Core.SpriteBatch.DrawString(_font, hint2,
+            new Vector2((int)(bounds.Width / 2f - hintSize.X / 2f), bounds.Height - hintSize.Y - 50), Color.White);
+        Core.SpriteBatch.DrawString(_font, hint3,
+            new Vector2((int)(bounds.Width / 2f - hintSize.X / 2f), bounds.Height - hintSize.Y - 76), Color.White);
         Core.SpriteBatch.End();
     }
 }
