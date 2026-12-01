@@ -10,7 +10,7 @@ using ZeEngine.Entities.Samples;
 using ZeEngine.Grids;
 using ZeEngine.Input;
 using ZeEngine.Scenes;
-using NVector2 = System.Numerics.Vector2;   // the AI code uses System.Numerics; the rest of the game uses XNA's
+// using NVector2 = System.Numerics.Vector2;   // the AI code uses System.Numerics; the rest of the game uses XNA's
 
 namespace MGLite.Scenes;
 
@@ -103,7 +103,7 @@ public class AiTestScene : Scene
         _play.SightRange = Math.Clamp(_play.SightRange + mouse.ScrollWheelDelta * 0.05f, 40f, 500f);
 
         // The cursor is what the agents are hunting.
-        _play.Target = new NVector2(mouse.X, mouse.Y);
+        _play.Target =  new Vector2(Core.Input.Mouse.Position.X, Core.Input.Mouse.Position.Y);
 
         GridPoint cell = _play.CellOf(_play.Target);
 
@@ -167,16 +167,16 @@ public class AiTestScene : Scene
             AgentContext context = agent.Context;
 
             // From the agent along its remaining waypoints, as a trail of dots.
-            NVector2 from = position.Value;
+            Vector2 from = position.Value;
             for (int i = context.PathIndex; i < context.Path.Count; i++)
             {
-                NVector2 to = _play.CenterOf(context.Path[i]);
-                float length = NVector2.Distance(from, to);
+                Vector2 to = _play.CenterOf(context.Path[i]);
+                float length = Vector2.Distance(from, to);
                 int dots = Math.Max(1, (int)(length / 8f));
 
                 for (int d = 1; d <= dots; d++)
                 {
-                    NVector2 p = NVector2.Lerp(from, to, d / (float)dots);
+                    Vector2 p = Vector2.Lerp(from, to, d / (float)dots);
                     sb.Draw(Core.Pixel, new Rectangle((int)p.X - 1, (int)p.Y - 1, 2, 2), dot);
                 }
 
@@ -202,7 +202,7 @@ public class AiTestScene : Scene
 
     private void DrawTarget(SpriteBatch sb)
     {
-        NVector2 target = _play.Target;
+        Vector2 target = _play.Target;
 
         // The sight range, as a faint ring around the cursor (grey when you are hiding).
         Color ring = _play.TargetActive ? Color.White * 0.25f : Color.White * 0.08f;
