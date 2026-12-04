@@ -11,7 +11,6 @@ using ZeEngine.Entities.Samples;
 using ZeEngine.Graphics;
 using ZeEngine.Input;
 using ZeEngine.Scenes;
-using NVector2 = System.Numerics.Vector2;   // the entity code uses System.Numerics; the rest of the game uses XNA's
 
 namespace MGLite.Scenes;
 
@@ -64,7 +63,7 @@ public class EntityTestScene : Scene
 
         Rectangle bounds = Core.GraphicsDevice.Viewport.Bounds;
         _play = new EntityPlayground(Math.Max(1, bounds.Width), Math.Max(1, bounds.Height));
-        _play.SpawnBurst(new NVector2(bounds.Width / 2f, bounds.Height / 2f), 40, mortal: false);
+        _play.SpawnBurst(new Vector2(bounds.Width / 2f, bounds.Height / 2f), 40, mortal: false);
     }
 
     public override void LoadContent()
@@ -95,9 +94,9 @@ public class EntityTestScene : Scene
         if (keys.WasKeyJustPressed(Keys.M)) _mortal = !_mortal;
         if (keys.WasKeyJustPressed(Keys.G)) _showCells = !_showCells;
         if (keys.WasKeyJustPressed(Keys.Space))
-            _play.SpawnBurst(new NVector2(bounds.Width / 2f, bounds.Height / 2f), 25, _mortal);
+            _play.SpawnBurst(new Vector2(bounds.Width / 2f, bounds.Height / 2f), 25, _mortal);
 
-        var cursor = new NVector2(mouse.X, mouse.Y);
+        var cursor = new Vector2(mouse.X, mouse.Y);
 
         if (mouse.WasButtonJustPressed(MouseButton.Left)) _play.SpawnBurst(cursor, 10, _mortal);
         if (mouse.IsButtonDown(MouseButton.Right)) _play.DestroyNear(cursor, _brush);
