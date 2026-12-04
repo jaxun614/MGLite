@@ -10,8 +10,6 @@ using ZeEngine.Entities.Samples;
 using ZeEngine.Grids;
 using ZeEngine.Input;
 using ZeEngine.Scenes;
-// using NVector2 = System.Numerics.Vector2;   // the AI code uses System.Numerics; the rest of the game uses XNA's
-
 namespace MGLite.Scenes;
 
 /// <summary>

@@ -7,6 +7,8 @@ using MonoGame.Extended;
 using System;
 using MGLite.Net;
 using MonoGame.Extended.Screens;
+using ZeEngine.Input;
+using ZeEngine.Graphics;
 
 namespace MGLite;
 
@@ -15,7 +17,24 @@ public class MGLiteGame : Core
 
     public MGLiteGame() : base("MGLite", 1080, 720, false)
     {
+        // Virtual resolution: the game is written for this size and scaled to fit any window, with black
+        // bars where the shape doesn't match. For pixel art try (480, 270) with ScreenScaleMode.IntegerFit.
+        // To draw straight to the window instead, delete this line.
+        Screen.SetDesignResolution(1080, 720, ScreenScaleMode.Fit);
+
+        // Saves and options go in a folder named after the title above. To pick another name:
+        // SaveManager.GameName = "MyGame";
         
+    }
+
+    protected override void ConfigureInput(InputManager input)
+    {
+        // Your actions, their default keys and the touch layout. The Controls screen lets the player rebind them.
+        GameActions.Register(input.Actions);
+        GameActions.ConfigureTouchControls(input.TouchControls);
+
+        // Uncomment to try the on-screen touch controls on a desktop (the left mouse button acts as a finger).
+        // input.Touch.EmulateWithMouse = true;
     }
 
     protected override void Initialize()
@@ -30,6 +49,10 @@ public class MGLiteGame : Core
     protected override void LoadContent()
     {
         base.LoadContent();
+
+        // Used by the engine's small overlays (FPS counter, touch button labels).
+        OverlayFont = Content.Load<SpriteFont>("fonts/04B_30");
+
         ChangeScene(new TitleScene());
 
         // TODO: use this.Content to load your game content here
@@ -38,6 +61,7 @@ public class MGLiteGame : Core
     protected override void Update(GameTime gameTime)
     {
         // TODO: Add your update logic here
+        // TODO: Add your global update logic here (per-scene logic belongs in the scenes)
 
         base.Update(gameTime);
     }
@@ -46,7 +70,8 @@ public class MGLiteGame : Core
     {
         GraphicsDevice.Clear(Color.CornflowerBlue);
 
-        // TODO: Add your drawing code here
+        // Scenes clear and draw themselves (Core draws them into the virtual screen), so there is nothing to do
+        // before base.Draw.
         
         base.Draw(gameTime);
     }

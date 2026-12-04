@@ -12,7 +12,13 @@ MGLite is the game project. The reusable engine code lives in a separate reposit
 - **2D deferred lighting**: normal buffer, point lights and shadow hulls
 - **Hot-reloadable shaders** (debug builds, desktop)
 - Sprites, animation, texture atlases, tilemaps (Tiled) and nine-slice panels
-- Keyboard, mouse and gamepad input, and an audio controller
+- **Virtual resolution**: write the game for one fixed size and have it scaled to any window or phone, with optional pixel-perfect scaling
+- **2D camera** with follow, bounds, zoom, shake and screen-to-world conversion
+- **Scene stack** for pause menus, dialogs and other overlays
+- **Input actions**: ask for `"Jump"`, not `Keys.Space`. Rebindable keys, gamepad support and **on-screen touch controls** come for free
+- **Options screen** (Graphics, Audio, Controls, Gameplay) that actually applies and saves its settings
+- A small **menu toolkit** (buttons, toggles, sliders, choices, key bindings) that works with keyboard, gamepad, mouse and touch
+- An audio controller
 - JSON save and load for players and worlds
 - **ImGui** debug UI (desktop only; skipped on Android and iOS)
 - A working **network demo scene** you can use as a reference
@@ -27,6 +33,8 @@ MGLite.iOS/          iOS head
 ZeEngine/            Engine (git submodule)
 pipeline-references/ MonoGame.Extended content pipeline DLLs
 MGLite.slnx          Solution file
+.template.config/    `dotnet new` template definition
+LICENSE              MIT
 ```
 
 ## Prerequisites
@@ -42,6 +50,21 @@ Optional, only for the platforms you target:
 - **iOS:** a Mac with Xcode and the iOS workload (`dotnet workload install ios`)
 
 ## Getting the code
+
+### Start a new game from the template (recommended)
+
+Install the template once from a checkout of this repository (see below), then create as many games as you like:
+
+```bash
+dotnet new install ./MGLite
+dotnet new mglite -n MyGame --company acme
+```
+
+That renames everything (projects, namespaces, the window title, the Android application id and the network game id) to your game's name, and includes a copy of the engine, so there is no submodule to manage. Open `MyGame/MyGame.slnx` and go.
+
+> GitHub's **Download ZIP** and **Use this template** buttons do not include submodules, so the `ZeEngine/` folder would be empty. Use `dotnet new`, or clone with `--recurse-submodules` as below.
+
+### Work on MGLite itself
 
 The engine is a submodule, so clone with `--recurse-submodules`:
 
@@ -86,7 +109,6 @@ dotnet build MGLite.iOS -t:Run -f net10.0-ios -p:RuntimeIdentifier=iossimulator-
 
 To target a specific simulator, add `-p:_DeviceName=:v2:udid=<UDID>`.
 
-
 ### Editing content
 
 Game assets are built by the MonoGame content pipeline from `MGLite.Core/Content/Content.mgcb`. To open the visual content editor:
@@ -113,10 +135,90 @@ Launch the game and press **N** on the title screen to open the network test sce
 
 The scene source is in `MGLite.Core/Scenes/NetworkTestScene.cs`.
 
+## Building blocks
+
+All of these have a working example: open **Camera demo** from the title screen (`C`), and **Options** (`O`).
+
+### Virtual resolution
+
+Write your game for one size and let the engine scale it. It is set up in the `MGLiteGame` constructor:
+
+```csharp
+Screen.SetDesignResolution(480, 270, ScreenScaleMode.IntegerFit);   // pixel art
+Screen.SetDesignResolution(1080, 720, ScreenScaleMode.Fit);         // the template's default
+```
+
+Modes: `Fit` (keep the shape, black bars), `IntegerFit` (whole-number scales only, so pixel art stays sharp), `Stretch`, and `None` (draw straight to the window; delete the line). While a scene draws, `GraphicsDevice.Viewport` and `Core.Screen.Bounds` are the design size. Use `Core.Screen.Bounds` rather than `Viewport.Bounds` in `Update`.
+
+Mouse and touch positions arrive in window pixels. Convert them with `Core.Input.Pointer.VirtualPosition` (or `Core.Input.Mouse.VirtualPosition`). Players can turn on pixel-perfect scaling in the options.
+
+### Camera
+
+```csharp
+_camera = new Camera2D { WorldBounds = new Rectangle(0, 0, 2400, 1400) };
+
+_camera.Follow(player.Position, dt);          // Update
+_camera.Update(dt);                           // advances the shake
+_camera.AddTrauma(0.5f);                      // shake (honours the player's shake options)
+
+sb.Begin(transformMatrix: _camera.GetViewMatrix());   // Draw: everything is now in world coordinates
+Vector2 world = _camera.ScreenToWorld(Core.Input.Pointer.VirtualPosition);
+```
+
+It also has `Zoom`, `Rotation`, `ZoomAt(point, zoom)`, `PixelSnap`, `VisibleArea` (for culling) and `SnapTo`.
+
+### Scene stack
+
+`Core.ChangeScene(scene)` still replaces everything with a fade. To put something *on top* of the current scene:
+
+```csharp
+Core.PushScene(new PauseScene());   // the scene below stops updating and, if the new one is transparent, is still drawn
+Core.PopScene();                    // closes the top scene
+```
+
+Override `IsTransparent` (draw the scene below), `PausesScenesBelow` (default true) and `UsesTouchControls` on your scene. Pushes and pops requested during `Update` take effect at the end of that update.
+
+### Input actions
+
+Define what the player can do once, with default keys and buttons, in `MGLite.Core/GameActions.cs`:
+
+```csharp
+map.Define("Jump", "Jump", InputBinding.Key(Keys.Space), InputBinding.Pad(Buttons.A));
+```
+
+Then ask for the action anywhere:
+
+```csharp
+var actions = Core.Input.Actions;
+if (actions.WasPressed("Jump")) ...
+Vector2 move = actions.GetVector("MoveLeft", "MoveRight", "MoveUp", "MoveDown");   // keyboard or analog stick
+```
+
+Every action you define appears in **Options > Controls** and can be rebound; changes are saved. Menus use their own fixed actions (`UiActions`), so a player can never rebind themselves out of the menus.
+
+### Touch controls
+
+`GameActions.ConfigureTouchControls` lays out an on-screen stick and buttons that feed the same actions, so gameplay code needs no touch-specific logic. They show on touch devices in scenes whose `UsesTouchControls` is true, and the player can resize or hide them in the options. To try them on a desktop, set `input.Touch.EmulateWithMouse = true` in `MGLiteGame.ConfigureInput` (the mouse acts as a finger).
+
+For menus and clicking, use `Core.Input.Pointer` (mouse or finger, ignoring fingers that are on the touch controls).
+
+### Options
+
+The settings live in `ZeEngine/GameOptions.cs` and are saved to `options.json` next to your player and world saves (folder named after your game's title; override with `SaveManager.GameName`). On startup and on every change they are applied for you:
+
+| Group | What it does |
+| --- | --- |
+| Graphics | window mode, resolution, VSync, frame limit, pixel-perfect scaling, FPS counter |
+| Audio | master, music and sound-effect volume, mute when unfocused |
+| Controls | mouse sensitivity, invert Y, vibration, stick deadzone, touch controls, key bindings |
+| Gameplay | game speed (`Core.TimeScale`), screen shake, plus difficulty, auto pickup, etc. for you to read from `Core.Options` |
+
+To add a setting: add a property to `GameOptions`, then a row in `MGLite.Core/Scenes/OptionsScene.cs`.
+
 ## Making it your own
 
-1. **Rename the game.** Change the title in `MGLiteGame` (`base("MGLite", 1080, 720, false)`), and update the app names and identifiers in the Android and iOS projects.
-2. **Set your game ID.** In `MGLite.Core/Net/GameMessages.cs`, change `GameId`. Hosts and clients with different IDs refuse to connect, which keeps different games from talking to each other.
+1. **Rename the game.** If you used `dotnet new mglite -n MyGame` this is already done. Otherwise change the title in `MGLiteGame` (`base("MGLite", 1080, 720, false)`), and update the app names and identifiers in the Android and iOS projects.
+2. **Set your game ID.** In `MGLite.Core/Net/GameMessages.cs`, change `GameId` (`dotnet new` sets it for you). Hosts and clients with different IDs refuse to connect, which keeps different games from talking to each other.
 3. **Add your own messages.** A message is a small class that writes and reads its fields in the same order. Give it an id of **16 or higher** (0–15 are reserved by the engine) in `GameMessages.Register`:
 
    ```csharp
@@ -134,12 +236,13 @@ The scene source is in `MGLite.Core/Scenes/NetworkTestScene.cs`.
    ```
 
 4. **Replace the scenes.** `TitleScene` is the entry point set in `MGLiteGame.LoadContent` via `ChangeScene(...)`. Derive your own scenes from `ZeEngine.Scenes.Scene`.
+5. **Define your actions.** Edit `GameActions.cs` for your game's controls and touch layout.
 
 Network handlers run on the game thread, so they can touch game state directly. For the full networking API (peer ids, relaying, kicking, timeouts, discovery), see the [ZeEngine README](https://github.com/jaxun614/ZeEngine1).
 
 ## Tests
 
-The engine's tests run real sockets on localhost:
+The engine's tests cover networking (real sockets on localhost), entities and grids, and the virtual screen, camera, input actions, touch controls, options and menu items:
 
 ```bash
 dotnet test ZeEngine/ZeEngine.Tests
@@ -166,4 +269,4 @@ dotnet test ZeEngine/ZeEngine.Tests
 
 ## License
 
-No license has been chosen yet. Until one is added, the default copyright rules apply and others cannot legally reuse this code. Add a `LICENSE` file (for example MIT) before sharing the project as a template.
+[MIT](LICENSE). Use it for anything, including commercial games. Games you make from the template are yours; keep the license notice if you redistribute the template or engine source itself.
