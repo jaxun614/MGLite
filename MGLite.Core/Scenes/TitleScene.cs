@@ -26,6 +26,7 @@ public class TitleScene : Scene
         _menu.Items.Add(new MenuButton("Network test", () => GoTo(new NetworkTestScene())));
         _menu.Items.Add(new MenuButton("Options", () => GoTo(new OptionsScene())));
         _menu.Items.Add(new MenuButton("AI test", () => GoTo(new AiTestScene())));
+        _menu.Items.Add(new MenuButton("Lighting test", () => GoTo(new LightingTestScene())));
 
         // Phones have no "quit": the player leaves with the home gesture (and iOS forbids apps from quitting).
         if (!Core.IsMobile)
@@ -60,6 +61,7 @@ public class TitleScene : Scene
         if (keys.WasKeyJustPressed(Keys.E)) GoTo(new EntityTestScene());
         if (keys.WasKeyJustPressed(Keys.O)) GoTo(new OptionsScene());
         if (keys.WasKeyJustPressed(Keys.A)) GoTo(new AiTestScene());
+        if (keys.WasKeyJustPressed(Keys.L)) GoTo(new LightingTestScene());
 
         float ui = Core.Screen.Height / 720f;
         Rectangle bounds = Core.Screen.Bounds;
