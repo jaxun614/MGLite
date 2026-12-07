@@ -1,13 +1,15 @@
+#region Includes
 using System;
-using System.Collections.Generic;
-using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
 using ZeEngine;
-using ZeEngine.Graphics;
 using ZeEngine.Scenes;
+using ZeEngine.Graphics;
+using Microsoft.Xna.Framework;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework.Input;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace MGLite.Scenes;
+#endregion
 
 /// <summary>
 /// A playground for the 2D lighting: round and cone-shaped lights, flickering and pulsing, colored
@@ -75,7 +77,16 @@ public class LightingTestScene : Scene
 
     private bool _showBuffers;
 
-    // ------------------------------------------------------------ Setup
+    // Shadow looks. Press Y to move between them.
+    private static readonly (string Name, float Intensity, float Fade)[] ShadowLooks =
+    {
+        ("Solid", 1.00f, 0.0f),
+        ("Fading", 1.00f, 0.6f),
+        ("Light", 0.55f, 0.0f),
+    };
+    private int _shadowLook;
+
+  #region Setup
 
     public override void LoadContent()
     {
@@ -244,8 +255,9 @@ public class LightingTestScene : Scene
         }
         base.Dispose(disposing);
     }
+#endregion
 
-    // ------------------------------------------------------------ Update
+#region Update
 
     public override void Update(GameTime gameTime)
     {
@@ -308,6 +320,7 @@ public class LightingTestScene : Scene
         _ambientColor = Color.Lerp(_ambientColor, preset.Color, ease);
         _ambientIntensity = MathHelper.Lerp(_ambientIntensity, preset.Intensity, ease);
     }
+#endregion
 
     private void HandleToggles(ZeEngine.Input.KeyboardInfo keys)
     {
@@ -317,6 +330,14 @@ public class LightingTestScene : Scene
         if (keys.WasKeyJustPressed(Keys.L)) _lighting.Enabled = !_lighting.Enabled;
         if (keys.WasKeyJustPressed(Keys.B)) _showBuffers = !_showBuffers;
         if (keys.WasKeyJustPressed(Keys.N)) _ambientIndex = (_ambientIndex + 1) % AmbientPresets.Length;
+        if (keys.WasKeyJustPressed(Keys.C))
+            _lighting.Renderer.ContactShadowStrength = _lighting.Renderer.ContactShadowStrength > 0f ? 0f : 0.55f;
+        if (keys.WasKeyJustPressed(Keys.Y))
+        {
+            _shadowLook = (_shadowLook + 1) % ShadowLooks.Length;
+            _lighting.Renderer.ShadowIntensity = ShadowLooks[_shadowLook].Intensity;
+            _lighting.Renderer.ShadowFade = ShadowLooks[_shadowLook].Fade;
+        }
 
         var renderer = _lighting.Renderer;
         if (keys.WasKeyJustPressed(Keys.OemOpenBrackets))
@@ -350,8 +371,8 @@ public class LightingTestScene : Scene
         foreach (var light in _placedLights) _lighting.Lights.Remove(light);
         _placedLights.Clear();
     }
-
-    // ------------------------------------------------------------ Collision (the player only)
+#region Collision 
+// Collision (the player only)
 
     private void ResolveCollisions()
     {
@@ -393,8 +414,9 @@ public class LightingTestScene : Scene
         else if (nearest == top) _player.Y = rect.Top - PlayerRadius;
         else _player.Y = rect.Bottom + PlayerRadius;
     }
+#endregion
 
-    // ------------------------------------------------------------ Draw
+#region Draw
 
     public override void Draw(GameTime gameTime)
     {
@@ -491,12 +513,12 @@ public class LightingTestScene : Scene
         {
             lines.Add($"{Key(GameActions.MoveUp)} {Key(GameActions.MoveLeft)} {Key(GameActions.MoveDown)} {Key(GameActions.MoveRight)}: move    wheel: zoom    {Key(GameActions.Pause)}: pause");
             lines.Add($"{Key(GameActions.Primary)}: place light    {Key(GameActions.Secondary)}: clear placed lights");
-            lines.Add("F flashlight   M mouse light   T shadows   L lighting   N ambient   B buffers   [ ] soft");
+            lines.Add("F flashlight   M mouse light   T shadows   Y shadow look   C base halo   L lighting   N ambient   B buffers   [ ] soft");
         }
 
         string status =
-            $"Lights {renderer.LightsDrawn}/{enabledLights}   Shadow edges {renderer.ShadowEdgesDrawn}   Ambient {preset.Name}   " +
-            $"Soft {renderer.ShadowSoftness:0.00}   Shadows {(_lighting.ShadowsEnabled ? "on" : "off")}   Lighting {(_lighting.Enabled ? "on" : "off")}";
+            $"Lights {renderer.LightsDrawn}/{enabledLights}   Passes {renderer.LightPasses}   Shadow edges {renderer.ShadowEdgesDrawn}   Ambient {preset.Name}   " +
+            $"Soft {renderer.ShadowSoftness:0.00}   Shadows {(_lighting.ShadowsEnabled ? ShadowLooks[_shadowLook].Name : "off")}   Lighting {(_lighting.Enabled ? "on" : "off")}";
 
         float scale = 0.5f * Core.Screen.Height / 720f;
         int lineHeight = (int)(_font.LineSpacing * scale);
@@ -532,6 +554,10 @@ public class LightingTestScene : Scene
         };
     }
 }
+
+#endregion
+
+#region DrawHelper
 
 /// <summary>
 /// Makes the test scene's textures in code: each one with its normal map. A normal map stores which way
@@ -707,3 +733,4 @@ internal static class LightingTestTextures
         }
     }
 }
+#endregion
