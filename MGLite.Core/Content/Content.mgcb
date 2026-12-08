@@ -30,6 +30,12 @@
 /processorParam:Version=3.8.6.0
 /build:AnimatedSprites/SpriteAtlases/adventurer.png
 
+#begin Data/achievements.json
+/copy:Data/achievements.json
+
+#begin Data/achievements.save.mock.json
+/copy:Data/achievements.save.mock.json
+
 #begin effects/3dEffect.fx
 /importer:EffectImporter
 /processor:EffectProcessor

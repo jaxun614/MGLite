@@ -24,6 +24,7 @@ public class TitleScene : Scene
         _menu.Items.Add(new MenuButton("Camera demo", () => GoTo(new CameraDemoScene())));
         _menu.Items.Add(new MenuButton("Entity test", () => GoTo(new EntityTestScene())));
         _menu.Items.Add(new MenuButton("Network test", () => GoTo(new NetworkTestScene())));
+        _menu.Items.Add(new MenuButton("Achievements", () => Core.PushScene(new AchievementsScene())));
         _menu.Items.Add(new MenuButton("Options", () => GoTo(new OptionsScene())));
         _menu.Items.Add(new MenuButton("AI test", () => GoTo(new AiTestScene())));
         _menu.Items.Add(new MenuButton("Lighting test", () => GoTo(new LightingTestScene())));

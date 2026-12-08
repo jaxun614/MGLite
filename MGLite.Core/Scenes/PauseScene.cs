@@ -32,6 +32,7 @@ public class PauseScene : Scene
 
         _menu = new Menu { Font = _font };
         _menu.Items.Add(new MenuButton("Resume", Resume));
+        _menu.Items.Add(new MenuButton("Achievements", () => Core.PushScene(new AchievementsScene())));
         _menu.Items.Add(new MenuButton("Options", () => Core.PushScene(new OptionsScene(overlay: true))));
         _menu.Items.Add(new MenuButton("Quit to title", QuitToTitle));
         _menu.Cancelled += Resume;

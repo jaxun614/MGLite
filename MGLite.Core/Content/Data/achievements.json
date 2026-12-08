@@ -1,0 +1,53 @@
+{
+  "achievements": [
+    {
+      "id": "first_light",
+      "title": "Let There Be Light",
+      "description": "Place your first light in the lighting test."
+    },
+    {
+      "id": "light_show",
+      "title": "Light Show",
+      "description": "Place 10 lights.",
+      "goal": 10,
+      "steamStat": "lights_placed"
+    },
+    {
+      "id": "shadow_play",
+      "title": "Shadow Play",
+      "description": "Switch shadows off and on again.",
+      "hidden": true
+    },
+    {
+      "id": "crate_breaker",
+      "title": "Demolition",
+      "description": "Break 50 crates. (placeholder, not wired up yet)",
+      "goal": 50,
+      "steamStat": "crates_broken"
+    },
+    {
+      "id": "explorer",
+      "title": "Explorer",
+      "description": "Visit all five test scenes. (placeholder)",
+      "goal": 5
+    },
+    {
+      "id": "marathon",
+      "title": "Marathon",
+      "description": "Play for 100 minutes in total. (placeholder)",
+      "goal": 100
+    },
+    {
+      "id": "night_owl",
+      "title": "Night Owl",
+      "description": "Play with the lights at pitch black for a minute. (placeholder)",
+      "hidden": true
+    },
+    {
+      "id": "completionist",
+      "title": "Completionist",
+      "description": "Earn every other achievement. (placeholder)",
+      "hidden": true
+    }
+  ]
+}

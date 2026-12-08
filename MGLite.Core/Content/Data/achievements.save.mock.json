@@ -1,0 +1,10 @@
+{
+  "Version": 1,
+  "Achievements": {
+    "first_light": { "Progress": 0, "UnlockedUtc": "2026-12-05T18:30:00Z" },
+    "light_show": { "Progress": 4, "UnlockedUtc": null },
+    "crate_breaker": { "Progress": 17, "UnlockedUtc": null },
+    "marathon": { "Progress": 100, "UnlockedUtc": "2026-12-06T21:10:00Z" },
+    "shadow_play": { "Progress": 0, "UnlockedUtc": "2026-12-07T09:02:00Z" }
+  }
+}

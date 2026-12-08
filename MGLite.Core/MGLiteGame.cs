@@ -53,10 +53,36 @@ public class MGLiteGame : Core
         // Used by the engine's small overlays (FPS counter, touch button labels).
         OverlayFont = Content.Load<SpriteFont>("fonts/04B_30");
 
+        LoadAchievementDefinitions();
+
         ChangeScene(new TitleScene());
 
         // TODO: use this.Content to load your game content here
     }
+
+    /// <summary>
+    /// The achievements come from data: Content/data/achievements.json, shipped by Content.mgcb with the other content.
+    /// </summary>
+    private static void LoadAchievementDefinitions()
+    {
+        string text = ReadContentText("data/achievements.json");
+
+        if (text == null)
+        {
+            string where = System.IO.Path.GetFullPath(System.IO.Path.Combine(Content.RootDirectory, "data/achievements.json"));
+            AchievementsLoadReport = "File not found: " + where + "\nIs it listed in Content.mgcb? Do a clean build.";
+        }
+        else
+        {
+            Achievements.LoadDefinitionsFromJson(text);
+            AchievementsLoadReport = "Content/data/achievements.json\n" + Achievements.DefinitionsReport;
+        }
+
+        Console.WriteLine("Achievements: " + AchievementsLoadReport.Replace("\n", " | "));
+    }
+
+    /// <summary>Where the achievements came from and how loading went. Shown by the achievements screen when the list is empty.</summary>
+    public static string AchievementsLoadReport { get; private set; } = "Definitions were never loaded (LoadContent did not run LoadAchievementDefinitions).";
 
     protected override void Update(GameTime gameTime)
     {
