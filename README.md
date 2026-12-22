@@ -53,16 +53,46 @@ Optional, only for the platforms you target:
 
 ### Start a new game from the template (recommended)
 
-Install the template once from a checkout of this repository (see below), then create as many games as you like:
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Git.
+
+**1. Clone MGLite with the engine.** Run this in the folder where you keep your projects:
+
+```bash
+git clone --recurse-submodules https://github.com/jaxun614/MGLite.git
+```
+
+**2. Install the template.** Stay in that same folder, the one that *contains* `MGLite`. Don't `cd` into it.
 
 ```bash
 dotnet new install ./MGLite
+```
+
+**3. Create your game.** Replace `MyGame` and `acme` with your game and company names:
+
+```bash
 dotnet new mglite -n MyGame --company acme
 ```
 
-That renames everything (projects, namespaces, the window title, the Android application id and the network game id) to your game's name, and includes a copy of the engine, so there is no submodule to manage. Open `MyGame/MyGame.slnx` and go.
+**4. Run it.**
 
-> GitHub's **Download ZIP** and **Use this template** buttons do not include submodules, so the `ZeEngine/` folder would be empty. Use `dotnet new`, or clone with `--recurse-submodules` as below.
+```bash
+cd MyGame
+dotnet run --project MyGame.Desktop
+```
+
+Your game has its own names, app identifiers, network game ID and copy of the engine, so there is no submodule to manage. Open `MyGame.slnx` to start working.
+
+You only need steps 1 and 2 once. For your next game, start at step 3.
+
+#### If something goes wrong
+
+| Message | Fix |
+| --- | --- |
+| `./MGLite is not supported` | The path wasn't found. Run step 2 from the folder that contains `MGLite`. |
+| `No templates were found` | Check that `MGLite/.template.config/template.json` exists. |
+| `is already installed` | Reinstall with `dotnet new install ./MGLite --force`. |
+
+> Don't use GitHub's **Download ZIP** or **Use this template** buttons. They leave out submodules, so `ZeEngine/` would be empty.
 
 ### Work on MGLite itself
 
