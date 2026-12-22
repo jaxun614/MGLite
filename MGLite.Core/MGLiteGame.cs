@@ -21,7 +21,9 @@ public class MGLiteGame : Core
         // bars where the shape doesn't match. For pixel art try (480, 270) with ScreenScaleMode.IntegerFit.
         // To draw straight to the window instead, delete this line.
         Screen.SetDesignResolution(1080, 720, ScreenScaleMode.Fit);
+        Graphics.SupportedOrientations = DisplayOrientation.LandscapeLeft | DisplayOrientation.LandscapeRight;
 
+        ShowInputDebug = true; // Set to true to see the input debug overlay (red, green, blue crosses) on top of the game.
         // Saves and options go in a folder named after the title above. To pick another name:
         // SaveManager.GameName = "MyGame";
         
@@ -32,6 +34,7 @@ public class MGLiteGame : Core
         // Your actions, their default keys and the touch layout. The Controls screen lets the player rebind them.
         GameActions.Register(input.Actions);
         GameActions.ConfigureTouchControls(input.TouchControls);
+        // GameActions.
 
         // Uncomment to try the on-screen touch controls on a desktop (the left mouse button acts as a finger).
         // input.Touch.EmulateWithMouse = true;

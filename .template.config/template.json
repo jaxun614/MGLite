@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "jaxun614",
+  "classifications": ["MonoGame", "Game"],
+  "identity": "MGLite.Template",
+  "name": "MGLite MonoGame starter",
+  "shortName": "mglite",
+  "tags": { "language": "C#", "type": "solution" },
+  "sourceName": "MGLite",
+  "preferNameDirectory": true,
+  "symbols": {
+    "company": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "companyname",
+      "description": "Company part of the app identifiers"
+    },
+    "androidCompany": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": { "symbols": [ { "type": "const", "value": "com" }, { "type": "ref", "value": "company" } ], "separator": "." },
+      "replaces": "com.companyname"
+    },
+    "iosCompany": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": { "symbols": [ { "type": "const", "value": "com" }, { "type": "ref", "value": "company" } ], "separator": "." },
+      "replaces": "project.MonoGame"
+    },
+    "gameId": {
+      "type": "generated",
+      "generator": "casing",
+      "parameters": { "source": "name", "toLower": true },
+      "replaces": "mglite",
+      "onlyIf": [ { "after": "GameId = \"" } ]
+    }
+  },
+  "sources": [
+    {
+      "exclude": [
+        "**/bin/**", "**/obj/**", "**/.git/**", "**/.git",
+        ".gitmodules", "**/imgui.ini", ".template.config/**"
+      ]
+    }
+  ]
+}

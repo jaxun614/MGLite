@@ -76,6 +76,10 @@ public class LightingTestScene : Scene
 
     private bool _showBuffers;
 
+    // Set when Initialize throws (for example on a phone whose GPU lacks something the lighting needs). The scene
+    // then shows the message instead of closing the app.
+    private string _initError;
+
     // Shadow looks. Press Y to move between them.
     private static readonly (string Name, float Intensity, float Fade)[] ShadowLooks =
     {
@@ -99,7 +103,22 @@ public class LightingTestScene : Scene
 
     public override void Initialize()
     {
+        try
+        {
+            InitializeLighting();
+        }
+        catch (Exception ex)
+        {
+            _initError = ex.ToString();
+            Console.WriteLine("[LightingTest] Initialize failed: " + _initError);
+        }
+    }
+
+    private void InitializeLighting()
+    {
+        Console.WriteLine("[LightingTest] Initialize: start");
         base.Initialize();   // calls LoadContent
+        Console.WriteLine("[LightingTest] Initialize: content loaded");
         // The achievements used here (first_light, light_show, shadow_play) are defined in Data/achievements.json.
 
         _camera = new Camera2D { WorldBounds = new Rectangle(0, 0, WorldWidth, WorldHeight) };
@@ -107,12 +126,15 @@ public class LightingTestScene : Scene
 
         // The lighting system owns the renderer's three buffers, so it is disposed with the scene.
         _lighting = new LightingSystem();
+        Console.WriteLine("[LightingTest] Initialize: lighting system created (multiple render targets: "
+            + _lighting.Renderer.UseMultipleRenderTargets + ")");
 
         BuildLights();
         BuildWorld();
 
         _ambientColor = AmbientPresets[_ambientIndex].Color;
         _ambientIntensity = AmbientPresets[_ambientIndex].Intensity;
+        Console.WriteLine("[LightingTest] Initialize: done");
     }
 
     private void BuildLights()
@@ -272,6 +294,8 @@ public class LightingTestScene : Scene
             return;
         }
 
+        if (_initError != null) return;   // nothing to run; Draw shows the error
+
         // Move, and don't walk into things (a light inside a crate would look odd).
         Vector2 move = actions.GetVector(GameActions.MoveLeft, GameActions.MoveRight, GameActions.MoveUp, GameActions.MoveDown);
         _player += move * PlayerSpeed * dt;
@@ -427,6 +451,19 @@ public class LightingTestScene : Scene
     {
         Core.GraphicsDevice.Clear(Color.Black);
         SpriteBatch sb = Core.SpriteBatch;
+
+        if (_initError != null)
+        {
+            DrawError(sb, "Lighting test could not start:\n" + _initError);
+            return;
+        }
+
+        if (!_loggedFirstFrame)
+        {
+            _loggedFirstFrame = true;
+            Console.WriteLine("[LightingTest] first Draw");
+        }
+
         Matrix view = _camera.GetViewMatrix();
 
         _lighting.AmbientColor = _ambientColor;
@@ -439,6 +476,42 @@ public class LightingTestScene : Scene
         if (_showBuffers) _lighting.Renderer.DebugDraw();
 
         DrawHud(sb);
+
+        if (_lighting.LastError != null)
+            DrawError(sb, "Lighting failed, showing the scene unlit:\n" + _lighting.LastError, top: 90f);
+    }
+
+    private bool _loggedFirstFrame;
+
+    // Word-wraps an error message over the top of the screen so it can be read (and photographed) on a phone.
+    private void DrawError(SpriteBatch sb, string message, float top = 8f)
+    {
+        float scale = 0.4f * Core.Screen.Height / 720f;
+        int charsPerLine = Math.Max(20, (int)(Core.Screen.Width / (_font.MeasureString("M").X * scale)) - 2);
+        int lineHeight = (int)(_font.LineSpacing * scale);
+        int maxLines = Math.Max(4, (int)((Core.Screen.Height - top) / lineHeight) - 1);
+
+        var lines = new List<string>();
+        foreach (string raw in message.Replace("\r", "").Split('\n'))
+        {
+            string text = raw.Trim();
+            do
+            {
+                int take = Math.Min(charsPerLine, text.Length);
+                lines.Add(text.Substring(0, take));
+                text = text.Substring(take);
+            } while (text.Length > 0);
+        }
+
+        sb.Begin(samplerState: SamplerState.PointClamp);
+        float y = top;
+        for (int i = 0; i < lines.Count && i < maxLines; i++)
+        {
+            sb.DrawString(_font, lines[i], new Vector2(11, y + 1), Color.Black, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+            sb.DrawString(_font, lines[i], new Vector2(10, y), new Color(255, 120, 110), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+            y += lineHeight;
+        }
+        sb.End();
     }
 
     // Every group of sprites starts with BeginSprites, which picks the shader that writes the normal

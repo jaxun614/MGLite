@@ -9,6 +9,7 @@ using MGLite.Net;
 using ZeEngine;
 using ZeEngine.Networking;
 using ZeEngine.Scenes;
+using ZeEngine.UI;
 
 namespace MGLite.Scenes;
 
@@ -69,6 +70,34 @@ public class NetworkTestScene : Scene
 
     private readonly PositionMessage _positionMessage = new();
 
+    // ------------------------------------------------------------ Buttons
+    // A small click/tap button panel down the right side. It reads only the pointer (mouse or finger), never the
+    // keyboard, so it does not fight the keys this scene already uses (arrows, Space, C...). The list is rebuilt
+    // every frame from the current network state, so there is nothing to keep in sync.
+
+    private const int MaxServerButtons = 5;
+
+    private static readonly string[] TabNames = { "Host", "Join" };
+
+    private Menu[] _menus = new Menu[TabNames.Length];
+    private int _menuTab = 0;
+
+
+    private sealed class UiButton
+    {
+        public string Id;
+        public string Label;
+        public Action Click;
+        public bool Enabled = true;
+        public bool IsHeader;
+        public Rectangle Rect;
+    }
+
+    private readonly List<UiButton> _buttons = new();
+    private string _pressedId;          // the button the pointer went down on
+    private int _panelLeft = int.MaxValue;
+    private float _buttonScale = 0.6f;
+
     // ------------------------------------------------------------ Lifecycle
 
     public override void Initialize()
@@ -89,8 +118,21 @@ public class NetworkTestScene : Scene
         net.On<PingMessage>(OnPing); 
         net.On<GameEventMessage>(OnGameEvent);
 
+
+
+        _menus[0] = BuildHostMenu();
+        _menus[1] = BuildJoinMenu();
+
+        foreach (Menu menu in _menus)
+        {
+            menu.Font = _font;
+            menu.SelectFirst();
+        }
+
+
+
         Core.Discovery.StartListening();
-        Log($"You are {_myName}. Press H, J or 1-9 to begin.");
+        Log(Core.IsMobile ? $"You are {_myName}. Tap Host game or pick a LAN game." : $"You are {_myName}. Use the buttons, or press H, J or 1-9.");
     }
 
     public override void LoadContent()
@@ -125,6 +167,26 @@ public class NetworkTestScene : Scene
         base.Dispose(disposing);
     }
 
+
+    private Menu BuildHostMenu()
+    {
+        var m = new Menu();
+        m.Items.Add(new MenuHeader("Host a game"));
+        m.Items.Add(new MenuButton("Host game", StartHosting));
+        m.Items.Add(new MenuButton("Back", GoToTitle));
+        return m;
+    }
+
+    private Menu BuildJoinMenu()
+    {
+        var m = new Menu();
+        m.Items.Add(new MenuHeader("Join a game"));
+        m.Items.Add(new MenuButton("Join this PC", () => JoinGame("127.0.0.1", NetworkManager.DefaultPort)));
+        m.Items.Add(new MenuTextBox("IP Address", () => "", (s) => { }));
+        m.Items.Add(new MenuButton("Back", GoToTitle));
+        return m;
+    }
+
     // ------------------------------------------------------------ Update
 
     public override void Update(GameTime gameTime)
@@ -141,8 +203,7 @@ public class NetworkTestScene : Scene
             }
             else
             {
-                _leaving = true;
-                Core.ChangeScene(new TitleScene());
+                GoToTitle();
             }
         }
 
@@ -176,6 +237,8 @@ public class NetworkTestScene : Scene
             if (keys.WasKeyJustPressed(Keys.Space)) SendPing();
             if (keys.WasKeyJustPressed(Keys.K) && net.Role == NetRole.Host) KickNewest();
         }
+
+        UpdateButtons();
 
         Move(keys, dt);
 
@@ -254,6 +317,13 @@ public class NetworkTestScene : Scene
         Log($"Connecting to {address}:{port}...");
     }
 
+    private void GoToTitle()
+    {
+        if (_leaving) return;
+        _leaving = true;
+        Core.ChangeScene(new TitleScene());
+    }
+
     private void Leave()
     {
         Core.Network.Stop();                // raises no events for connections we close ourselves
@@ -283,6 +353,97 @@ public class NetworkTestScene : Scene
         int newest = ids[ids.Length - 1];
         Log($"Kicking {NameOf(newest)}.");
         Core.Network.Kick(newest);               // raises PeerDisconnected(newest, Kicked) for us
+    }
+
+    // ------------------------------------------------------------ Buttons (update)
+
+    private void AddButton(string id, string label, Action click, bool enabled = true)
+        => _buttons.Add(new UiButton { Id = id, Label = label, Click = click, Enabled = enabled });
+
+    private void AddHeader(string label)
+        => _buttons.Add(new UiButton { Id = "header:" + label, Label = label, IsHeader = true, Enabled = false });
+
+    private void BuildButtons()
+    {
+        _buttons.Clear();
+        NetworkManager net = Core.Network;
+
+        if (net.Role == NetRole.None)
+        {
+            AddButton("host", "Host game", StartHosting);
+            if (!Core.IsMobile)
+                AddButton("local", "Join this PC", () => JoinGame("127.0.0.1", NetworkManager.DefaultPort));
+
+            AddHeader(_servers.Count == 0 ? "Searching for LAN games..." : "LAN games");
+            for (int i = 0; i < _servers.Count && i < MaxServerButtons; i++)
+            {
+                ServerInfo server = _servers[i];   // a copy per button: the click runs later
+                string label = $"{server.Name}  {server.Players}/{server.MaxPlayers}{(server.IsFull ? " FULL" : "")}";
+                AddButton($"server{i}:{server.Id}", label, () => JoinGame(server.Address, server.Port), enabled: !server.IsFull);
+            }
+
+            AddButton("back", "Back", GoToTitle);
+        }
+        else
+        {
+            bool connecting = net.Role == NetRole.Client && !net.Connected;
+
+            AddButton("chat", "Send chat", SendChat, enabled: net.Connected);
+            AddButton("ping", "Ping", SendPing, enabled: net.Connected);
+            if (net.Role == NetRole.Host)
+                AddButton("kick", "Kick newest player", KickNewest, enabled: net.Connected);
+
+            AddButton("leave", connecting ? "Cancel" : "Leave game", Leave);
+        }
+    }
+
+    private UiButton ButtonAt(Vector2 position)
+    {
+        Point point = position.ToPoint();
+        foreach (UiButton button in _buttons)
+            if (!button.IsHeader && button.Rect.Contains(point)) return button;
+        return null;
+    }
+
+    private void UpdateButtons()
+    {
+        BuildButtons();
+
+        // Lay the buttons out down the right-hand side. Sizes follow the virtual screen so they stay a
+        // comfortable thumb size on a phone.
+        float ui = Core.Screen.Height / 720f;
+        int width = (int)(380 * ui), height = (int)(46 * ui), headerHeight = (int)(30 * ui);
+        int gap = (int)(8 * ui), margin = (int)(16 * ui);
+        int x = Core.Screen.Width - width - margin;
+        int y = margin;
+
+        _buttonScale = 0.6f * ui;
+        _panelLeft = x;
+
+        foreach (UiButton button in _buttons)
+        {
+            int h = button.IsHeader ? headerHeight : height;
+            button.Rect = new Rectangle(x, y, width, h);
+            y += h + gap;
+        }
+
+        // A click is a press and a release on the same button, so sliding off cancels it.
+        var pointer = Core.Input.Pointer;
+        if (pointer.WasPressed)
+        {
+            UiButton pressed = ButtonAt(pointer.VirtualPosition);
+            _pressedId = pressed != null && pressed.Enabled ? pressed.Id : null;
+        }
+
+        if (pointer.WasReleased)
+        {
+            UiButton released = ButtonAt(pointer.VirtualPosition);
+            string pressedId = _pressedId;
+            _pressedId = null;
+
+            if (released != null && released.Enabled && released.Id == pressedId)
+                released.Click?.Invoke();
+        }
     }
 
     // ------------------------------------------------------------ Network events (game thread)
@@ -497,7 +658,8 @@ public class NetworkTestScene : Scene
 
         // Keep the play area clear of the text panel when the window is wide enough.
         int left = Math.Min(_hudRight + 16, view.Width / 2);
-        var field = new Rectangle(left, 24, Math.Max(view.Width - left - 24, 50), Math.Max(view.Height - 48, 50));
+        int fieldRight = Math.Min(view.Width - 24, _panelLeft - 16);   // stop short of the button panel
+        var field = new Rectangle(left, 24, Math.Max(fieldRight - left, 50), Math.Max(view.Height - 48, 50));
 
         SpriteBatch sb = Core.SpriteBatch;
         sb.Begin(samplerState: SamplerState.PointClamp);
@@ -519,6 +681,8 @@ public class NetworkTestScene : Scene
         BuildLogLines();
         DrawPanel(sb, 8, 8, true, view.Height);
 
+        DrawButtons(sb);
+
         sb.End();
     }
 
@@ -533,24 +697,25 @@ public class NetworkTestScene : Scene
         _lines.Add(($"Status: {Truncate(Ascii(net.Status), MaxStatusChars)}", Color.White));
         _lines.Add(($"Role: {net.Role}   Peer id: {(net.LocalPeerId >= 0 ? net.LocalPeerId.ToString() : "-")}   Connected peers: {net.PeerCount}", Color.White));
         _lines.Add(("", Color.White));
-        _lines.Add(("[Arrows/WASD] move   [Esc] " + (net.Role == NetRole.None ? "back" : "leave"), dim));
+        if (!Core.IsMobile)
+            _lines.Add(("[Arrows/WASD] move   [Esc] " + (net.Role == NetRole.None ? "back" : "leave"), dim));
 
         if (net.Role == NetRole.None)
         {
-            _lines.Add(("[H] host  [J] join this PC  [1-9] join LAN game", dim));
-            _lines.Add(("", Color.White));
-            _lines.Add((Core.Discovery.ListenError ?? "LAN games found:", heading));
+            _lines.Add((Core.IsMobile ? "Tap a button on the right to host or join."
+                                      : "Buttons on the right, or [H] host  [J] join this PC  [1-9] join LAN game", dim));
 
-            if (_servers.Count == 0) _lines.Add(("  (none yet - host one in another copy)", dim));
-            for (int i = 0; i < _servers.Count && i < 9; i++)
+            // The LAN games themselves are buttons now; only a problem with listening needs saying here.
+            if (Core.Discovery.ListenError != null)
             {
-                ServerInfo s = _servers[i];
-                _lines.Add(($"  {i + 1}) {s.Name} - {s.WorldName}  {s.Address}:{s.Port}  {s.Players}/{s.MaxPlayers}{(s.IsFull ? " FULL" : "")}", Color.White));
+                _lines.Add(("", Color.White));
+                _lines.Add((Core.Discovery.ListenError, heading));
             }
         }
         else
         {
-            _lines.Add(("[C] chat   [Space] ping" + (net.Role == NetRole.Host ? "   [K] kick newest player" : ""), dim));
+            if (!Core.IsMobile)
+                _lines.Add(("[C] chat   [Space] ping" + (net.Role == NetRole.Host ? "   [K] kick newest player" : ""), dim));
             _lines.Add(("", Color.White));
             _lines.Add(("Players:", heading));
             _lines.Add(($"  {_myName} (you, peer {net.LocalPeerId})", Color.White));
@@ -597,6 +762,52 @@ public class NetworkTestScene : Scene
         }
 
         return x + width + pad * 2;
+    }
+
+    private void DrawButtons(SpriteBatch sb)
+    {
+        var pointer = Core.Input.Pointer;
+        Point cursor = pointer.VirtualPosition.ToPoint();
+
+        foreach (UiButton button in _buttons)
+        {
+            string label = FitText(Ascii(button.Label), button.Rect.Width - 24);
+
+            if (button.IsHeader)
+            {
+                DrawButtonText(sb, label, button.Rect, new Color(255, 214, 102), centered: false);
+                continue;
+            }
+
+            bool over = button.Rect.Contains(cursor);
+            bool pressed = button.Enabled && over && pointer.IsDown && _pressedId == button.Id;
+            bool hover = button.Enabled && over && !pointer.IsTouch;   // a finger has no hover
+
+            Color fill = !button.Enabled ? new Color(30, 34, 46)
+                       : pressed ? new Color(96, 112, 156)
+                       : hover ? new Color(62, 74, 108)
+                       : new Color(44, 52, 76);
+
+            sb.Draw(Core.Pixel, button.Rect, fill);
+            DrawOutline(sb, button.Rect, hover || pressed ? new Color(255, 214, 102) : new Color(70, 78, 100));
+            DrawButtonText(sb, label, button.Rect, button.Enabled ? Color.White : new Color(110, 116, 130), centered: true);
+        }
+    }
+
+    private void DrawButtonText(SpriteBatch sb, string text, Rectangle rect, Color color, bool centered)
+    {
+        Vector2 size = _font.MeasureString(text) * _buttonScale;
+        float x = centered ? rect.X + (rect.Width - size.X) / 2f : rect.X + 12;
+        float y = rect.Y + (rect.Height - size.Y) / 2f;
+        sb.DrawString(_font, text, new Vector2((int)x, (int)y), color, 0f, Vector2.Zero, _buttonScale, SpriteEffects.None, 0f);
+    }
+
+    // Shortens a label until it fits the button, so a long game name never spills out of it.
+    private string FitText(string text, int maxWidth)
+    {
+        while (text.Length > 4 && _font.MeasureString(text).X * _buttonScale > maxWidth)
+            text = text.Substring(0, text.Length - 4) + "...";
+        return text;
     }
 
     private void DrawAvatar(SpriteBatch sb, Rectangle field, Vector2 p, Color color, string label, bool isMe)
